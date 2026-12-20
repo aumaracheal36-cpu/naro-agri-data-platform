@@ -1,0 +1,23 @@
+# secrets — never commit real passwords
+config.ini
+
+# generated lake data (re-created by the pipeline)
+lake/bronze/*
+lake/silver/*
+lake/gold/*
+lake/quarantine/*
+!lake/**/.gitkeep
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+~$*
