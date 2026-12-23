@@ -49,12 +49,22 @@ naro-agri-data-platform/
 3. Copy `config.example.ini` to `config.ini` and enter your MySQL password.
 4. Power BI Desktop (Microsoft Store) and MySQL Connector/NET (needed by Power BI's MySQL connector).
 
+## Running the pipeline (Milestone 2)
+
+```
+python src/run_pipeline.py     # bronze -> offline sync -> silver -> gold
+python -m pytest -v            # 11 automated tests
+```
+
+Outputs appear in `lake/`; data-quality results are in `lake/quarantine/dq_summary.csv` and
+`lake/quarantine/dq_log.csv`. See `docs/02_ingestion_and_transformation.md`.
+
 ## Milestones
 
 | # | Deliverable | Status |
 |---|---|---|
 | 1 | Cloud architecture, data-flow and offline-sync diagrams; requirements | Done |
-| 2 | Ingestion and transformation workflows, offline synchronisation | — |
+| 2 | Ingestion and transformation workflows, offline synchronisation | Done |
 | 3 | Logical warehouse schema (MySQL star schema) | — |
 | 4 | Analytical queries, indicators and Power BI dashboard | — |
 | 5 | Technical report: implementation, testing, risks, recommendations | — |

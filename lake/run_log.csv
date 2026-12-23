@@ -1,0 +1,2 @@
+run_id,finished_at,status,seconds,steps
+20261223T183423_f1a6,2026-12-23T18:34:30+00:00,succeeded,7.42,1 ingest batch sources to bronze (0.16s); 2 offline sync of mobile prices (2.05s); 3 validate and clean to silver (5.09s); 4 build gold star schema (0.12s)
