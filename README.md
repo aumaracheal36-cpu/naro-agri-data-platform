@@ -8,7 +8,7 @@ market prices, weather observations and geospatial attributes for five districts
 policy makers through Power BI.
 
 The target design is Microsoft Azure. Because no paid cloud subscription is used, every
-Azure component is simulated locally with free tools, as the examination allows.
+Azure component is simulated locally with free tools.
 
 | Azure component (design) | Local simulation (this repository) |
 |---|---|
