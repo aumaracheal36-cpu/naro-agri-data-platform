@@ -59,13 +59,22 @@ python -m pytest -v            # 11 automated tests
 Outputs appear in `lake/`; data-quality results are in `lake/quarantine/dq_summary.csv` and
 `lake/quarantine/dq_log.csv`. See `docs/02_ingestion_and_transformation.md`.
 
+## Loading the MySQL warehouse (Milestone 3)
+
+1. In MySQL Workbench (NARO ETL connection) run `sql/01_create_schema.sql`.
+2. `python src/run_pipeline.py --load-mysql`   (pipeline + load + row-count verification)
+3. In Workbench run `sql/02_verify_schema.sql` and `sql/03_constraint_tests.sql`.
+4. As root, run `sql/04_create_bi_user.sql` once (read-only login for Power BI).
+
+See `docs/03_data_model.md`.
+
 ## Milestones
 
 | # | Deliverable | Status |
 |---|---|---|
 | 1 | Cloud architecture, data-flow and offline-sync diagrams; requirements | Done |
 | 2 | Ingestion and transformation workflows, offline synchronisation | Done |
-| 3 | Logical warehouse schema (MySQL star schema) | — |
+| 3 | Logical warehouse schema (MySQL star schema) | Done |
 | 4 | Analytical queries, indicators and Power BI dashboard | — |
 | 5 | Technical report: implementation, testing, risks, recommendations | — |
 

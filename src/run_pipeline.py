@@ -3,6 +3,7 @@
 Usage (from the project folder):
     python src/run_pipeline.py              fresh run (empties the lake first)
     python src/run_pipeline.py --keep-lake  keep existing lake data (shows idempotency)
+    python src/run_pipeline.py --load-mysql also load the gold tables into MySQL (Milestone 3)
 
 This script plays the role of Azure Data Factory: it runs the steps in order,
 times them, stops if one fails, and records the run in lake/run_log.csv.
@@ -32,7 +33,7 @@ def empty_lake(lake_dir: Path | None = None) -> None:
             shutil.rmtree(item) if item.is_dir() else item.unlink()
 
 
-def run(lake_dir: Path | None = None, fresh: bool = True) -> dict:
+def run(lake_dir: Path | None = None, fresh: bool = True, load_mysql: bool = False) -> dict:
     z = lake_paths(lake_dir)
     run_id = new_run_id()
     if fresh:
@@ -44,6 +45,9 @@ def run(lake_dir: Path | None = None, fresh: bool = True) -> dict:
         ("3 validate and clean to silver", lambda: transform_silver.transform(run_id, lake_dir)),
         ("4 build gold star schema", lambda: build_gold.build(lake_dir)),
     ]
+    if load_mysql:
+        from src import load_mysql as loader
+        steps.append(("5 load MySQL warehouse", lambda: loader.load(lake_dir)))
     results, timings, status = {}, [], "succeeded"
     for name, fn in steps:
         t0 = time.perf_counter()
@@ -77,4 +81,4 @@ def run(lake_dir: Path | None = None, fresh: bool = True) -> dict:
 
 
 if __name__ == "__main__":
-    run(fresh="--keep-lake" not in sys.argv)
+    run(fresh="--keep-lake" not in sys.argv, load_mysql="--load-mysql" in sys.argv)

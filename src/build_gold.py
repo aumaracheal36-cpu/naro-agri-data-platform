@@ -47,7 +47,7 @@ def build_dim_date(*date_series: pd.Series) -> pd.DataFrame:
     d["quarter"] = d["full_date"].dt.quarter
     d["month"] = d["full_date"].dt.month
     d["month_name"] = d["full_date"].dt.strftime("%b")
-    d["year_month"] = d["full_date"].dt.strftime("%Y-%m")
+    d["month_label"] = d["full_date"].dt.strftime("%Y-%m")
     d["iso_week"] = iso["week"].astype(int)
     d["week_start_date"] = (d["full_date"] - pd.to_timedelta(d["full_date"].dt.weekday, unit="D")).dt.date
     d["day_of_week"] = d["full_date"].dt.day_name()
