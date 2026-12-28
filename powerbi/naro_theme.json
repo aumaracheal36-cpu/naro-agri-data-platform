@@ -1,0 +1,13 @@
+{
+  "name": "NARO Agriculture",
+  "dataColors": ["#0F6E56", "#BA7517", "#534AB7", "#993556", "#185FA5", "#5DCAA5", "#EF9F27", "#878787"],
+  "background": "#FFFFFF",
+  "foreground": "#2C2C2C",
+  "tableAccent": "#0F6E56",
+  "good": "#3B6D11",
+  "neutral": "#BA7517",
+  "bad": "#A32D2D",
+  "maximum": "#0F6E56",
+  "center": "#FAEEDA",
+  "minimum": "#A32D2D"
+}

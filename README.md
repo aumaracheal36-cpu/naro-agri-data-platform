@@ -8,7 +8,7 @@ market prices, weather observations and geospatial attributes for five districts
 policy makers through Power BI.
 
 The target design is Microsoft Azure. Because no paid cloud subscription is used, every
-Azure component is simulated locally with free tools.
+Azure component is simulated locally with free tools, as the examination allows.
 
 | Azure component (design) | Local simulation (this repository) |
 |---|---|
@@ -68,6 +68,12 @@ Outputs appear in `lake/`; data-quality results are in `lake/quarantine/dq_summa
 
 See `docs/03_data_model.md`.
 
+## Indicators and dashboard (Milestone 4)
+
+1. In Workbench run `sql/05_indicators.sql` (7 indicators as views + queries).
+2. Build the Power BI dashboard following `docs/04_dashboard_guide.md`
+   (measures in `powerbi/measures.dax`, theme `powerbi/naro_theme.json`, layouts in `powerbi/wireframes/`).
+
 ## Milestones
 
 | # | Deliverable | Status |
@@ -75,7 +81,7 @@ See `docs/03_data_model.md`.
 | 1 | Cloud architecture, data-flow and offline-sync diagrams; requirements | Done |
 | 2 | Ingestion and transformation workflows, offline synchronisation | Done |
 | 3 | Logical warehouse schema (MySQL star schema) | Done |
-| 4 | Analytical queries, indicators and Power BI dashboard | — |
+| 4 | Analytical queries, indicators and Power BI dashboard | Done |
 | 5 | Technical report: implementation, testing, risks, recommendations | — |
 
 ## Data notice

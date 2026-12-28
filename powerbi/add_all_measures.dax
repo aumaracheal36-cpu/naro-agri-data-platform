@@ -1,0 +1,137 @@
+// NARO dashboard - add all 27 measures in one go (Power BI DAX query view)
+// 1. Paste everything below into DAX query view and click Run.
+// 2. Check the results grid against the expected numbers in the comment at the bottom.
+// 3. Click "Update model with changes" (Home ribbon) to save the measures into the model.
+
+DEFINE
+    MEASURE fact_production[Total Production (t)] =
+        DIVIDE ( SUM ( fact_production[production_quantity_kg] ), 1000 )
+
+    MEASURE fact_production[Area Planted (ha)] =
+        SUM ( fact_production[area_planted_ha] )
+
+    MEASURE fact_production[Yield (kg/ha)] =
+        DIVIDE (
+            SUM ( fact_production[production_quantity_kg] ),
+            SUM ( fact_production[area_planted_ha] )
+        )
+
+    MEASURE fact_production[National Yield (kg/ha)] =
+        CALCULATE ( [Yield (kg/ha)], REMOVEFILTERS ( dim_district ) )
+
+    MEASURE fact_production[Yield vs National %] =
+        DIVIDE ( [Yield (kg/ha)] - [National Yield (kg/ha)], [National Yield (kg/ha)] )
+
+    MEASURE fact_production[Production Records] =
+        COUNTROWS ( fact_production )
+
+    MEASURE fact_market_price[Avg Price (UGX/kg)] =
+        AVERAGE ( fact_market_price[price_ugx_per_kg] )
+
+    MEASURE fact_market_price[Price Reports] =
+        COUNTROWS ( fact_market_price )
+
+    MEASURE fact_market_price[Price Previous Week] =
+        CALCULATE ( [Avg Price (UGX/kg)], DATEADD ( dim_date[full_date], -7, DAY ) )
+
+    MEASURE fact_market_price[Price Change WoW %] =
+        VAR prev = [Price Previous Week]
+        RETURN
+            IF ( NOT ISBLANK ( prev ), DIVIDE ( [Avg Price (UGX/kg)] - prev, prev ) )
+
+    MEASURE fact_market_price[Latest Price (UGX/kg)] =
+        VAR latestKey = MAX ( fact_market_price[date_key] )
+        RETURN
+            CALCULATE ( [Avg Price (UGX/kg)], fact_market_price[date_key] = latestKey )
+
+    MEASURE fact_market_price[Price Change in Period %] =
+        VAR earliestKey = MIN ( fact_market_price[date_key] )
+        VAR latestKey  = MAX ( fact_market_price[date_key] )
+        VAR p1 = CALCULATE ( [Avg Price (UGX/kg)], fact_market_price[date_key] = earliestKey )
+        VAR p2 = CALCULATE ( [Avg Price (UGX/kg)], fact_market_price[date_key] = latestKey )
+        RETURN
+            DIVIDE ( p2 - p1, p1 )
+
+    MEASURE fact_market_price[Price Volatility %] =
+        DIVIDE (
+            STDEV.S ( fact_market_price[price_ugx_per_kg] ),
+            AVERAGE ( fact_market_price[price_ugx_per_kg] )
+        )
+
+    MEASURE fact_market_price[Price Spread (UGX/kg)] =
+        VAR byDistrict =
+            FILTER (
+                ADDCOLUMNS ( VALUES ( dim_district[district_name] ), "@p", [Avg Price (UGX/kg)] ),
+                NOT ISBLANK ( [@p] )
+            )
+        RETURN
+            MAXX ( byDistrict, [@p] ) - MINX ( byDistrict, [@p] )
+
+    MEASURE fact_weather[Rainfall (mm)] =
+        SUM ( fact_weather[rainfall_mm] )
+
+    MEASURE fact_weather[Avg Temperature (C)] =
+        AVERAGE ( fact_weather[temperature_c] )
+
+    MEASURE fact_weather[Avg Humidity (%)] =
+        AVERAGE ( fact_weather[relative_humidity_pct] )
+
+    MEASURE dim_farmer[Farmers] =
+        COUNTROWS ( dim_farmer )
+
+    MEASURE dim_farmer[Female Farmers %] =
+        DIVIDE ( CALCULATE ( [Farmers], dim_farmer[sex] = "Female" ), [Farmers] )
+
+    MEASURE dim_farm[Farms] =
+        COUNTROWS ( dim_farm )
+
+    MEASURE dim_farm[Avg Farm Size (ha)] =
+        AVERAGE ( dim_farm[farm_area_ha] )
+
+    MEASURE fact_market_price[Avg Sync Delay (days)] =
+        AVERAGE ( fact_market_price[sync_delay_days] )
+
+    MEASURE fact_market_price[Max Sync Delay (days)] =
+        MAX ( fact_market_price[sync_delay_days] )
+
+    MEASURE fact_market_price[Mobile Sync Share %] =
+        DIVIDE (
+            CALCULATE ( [Price Reports], fact_market_price[ingestion_path] = "mobile_sync" ),
+            [Price Reports]
+        )
+
+    MEASURE etl_dq_summary[Rows Received] =
+        CALCULATE (
+            SUM ( etl_dq_summary[rows_received] ),
+            etl_dq_summary[table_name] <> "farmers_mobile"
+        )
+
+    MEASURE etl_dq_summary[Rows Rejected] =
+        SUM ( etl_dq_summary[rows_rejected] )
+
+    MEASURE etl_dq_summary[Acceptance Rate %] =
+        DIVIDE ( SUM ( etl_dq_summary[rows_accepted] ), [Rows Received] )
+
+    MEASURE etl_dq_summary[Values Fixed or Nullified] =
+        SUM ( etl_dq_summary[values_fixed] ) + SUM ( etl_dq_summary[values_nullified] )
+
+    MEASURE etl_load_audit[Last Data Load] =
+        MAX ( etl_load_audit[loaded_at] )
+
+EVALUATE
+ROW (
+    "Farmers", [Farmers],
+    "Female Farmers %", [Female Farmers %],
+    "Farms", [Farms],
+    "Total Production (t)", [Total Production (t)],
+    "Yield (kg/ha)", [Yield (kg/ha)],
+    "Rainfall (mm)", [Rainfall (mm)],
+    "Rows Received", [Rows Received],
+    "Acceptance Rate %", [Acceptance Rate %],
+    "Avg Sync Delay (days)", [Avg Sync Delay (days)]
+)
+
+// EXPECTED RESULT (one row):
+//   Farmers 500 | Female Farmers % 0.5 | Farms 579 | Total Production (t) 9342.2 |
+//   Yield (kg/ha) about 3813 | Rainfall (mm) 13577.2 | Rows Received 5063 |
+//   Acceptance Rate % about 0.999 | Avg Sync Delay (days) about 1.46

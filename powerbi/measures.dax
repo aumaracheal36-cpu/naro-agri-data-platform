@@ -1,0 +1,178 @@
+// =====================================================================
+// NARO Agricultural Dashboard - DAX measures
+//
+// HOW TO ADD ONE MEASURE IN POWER BI DESKTOP
+//   1. In the Data pane (right side) click the table named in "Home table".
+//   2. Home ribbon > New measure.
+//   3. Delete what is in the formula bar, paste ONE measure (from its name
+//      down to the line before the next "// ---"), press Enter.
+//   4. With the measure selected, set the format shown in "Format" using
+//      the Measure tools ribbon.
+// Table names must match exactly (see guide step 3: rename tables).
+// =====================================================================
+
+
+// ===================== PRODUCTION  (home table: fact_production) =====
+
+// --- Format: Decimal number, 1 decimal place
+Total Production (t) =
+DIVIDE ( SUM ( fact_production[production_quantity_kg] ), 1000 )
+
+// --- Format: Whole number
+Area Planted (ha) =
+SUM ( fact_production[area_planted_ha] )
+
+// --- Format: Whole number
+// Area-weighted yield: total kg divided by total hectares
+Yield (kg/ha) =
+DIVIDE (
+    SUM ( fact_production[production_quantity_kg] ),
+    SUM ( fact_production[area_planted_ha] )
+)
+
+// --- Format: Whole number
+// Same yield with the district filter removed (keeps crop and season filters)
+National Yield (kg/ha) =
+CALCULATE ( [Yield (kg/ha)], REMOVEFILTERS ( dim_district ) )
+
+// --- Format: Percentage, 1 decimal place
+Yield vs National % =
+DIVIDE ( [Yield (kg/ha)] - [National Yield (kg/ha)], [National Yield (kg/ha)] )
+
+// --- Format: Whole number
+Production Records =
+COUNTROWS ( fact_production )
+
+
+// ===================== MARKET PRICES  (home table: fact_market_price) =
+
+// --- Format: Whole number
+Avg Price (UGX/kg) =
+AVERAGE ( fact_market_price[price_ugx_per_kg] )
+
+// --- Format: Whole number
+Price Reports =
+COUNTROWS ( fact_market_price )
+
+// --- Format: Whole number
+// Price on the same weekday one week earlier (prices are weekly)
+Price Previous Week =
+CALCULATE ( [Avg Price (UGX/kg)], DATEADD ( dim_date[full_date], -7, DAY ) )
+
+// --- Format: Percentage, 1 decimal place
+Price Change WoW % =
+VAR prev = [Price Previous Week]
+RETURN
+    IF ( NOT ISBLANK ( prev ), DIVIDE ( [Avg Price (UGX/kg)] - prev, prev ) )
+
+// --- Format: Whole number
+// Average price on the most recent price date in the current selection
+Latest Price (UGX/kg) =
+VAR lastDate = MAX ( fact_market_price[date_key] )
+RETURN
+    CALCULATE ( [Avg Price (UGX/kg)], fact_market_price[date_key] = lastDate )
+
+// --- Format: Percentage, 1 decimal place
+// Change from the first to the last price date in the current selection
+Price Change in Period % =
+VAR firstDate = MIN ( fact_market_price[date_key] )
+VAR lastDate  = MAX ( fact_market_price[date_key] )
+VAR p1 = CALCULATE ( [Avg Price (UGX/kg)], fact_market_price[date_key] = firstDate )
+VAR p2 = CALCULATE ( [Avg Price (UGX/kg)], fact_market_price[date_key] = lastDate )
+RETURN
+    DIVIDE ( p2 - p1, p1 )
+
+// --- Format: Percentage, 1 decimal place
+// Coefficient of variation: how much prices swing around their average
+Price Volatility % =
+DIVIDE (
+    STDEV.S ( fact_market_price[price_ugx_per_kg] ),
+    AVERAGE ( fact_market_price[price_ugx_per_kg] )
+)
+
+// --- Format: Whole number
+// Gap between the dearest and the cheapest district for the selection
+Price Spread (UGX/kg) =
+VAR byDistrict =
+    FILTER (
+        ADDCOLUMNS ( VALUES ( dim_district[district_name] ), "@p", [Avg Price (UGX/kg)] ),
+        NOT ISBLANK ( [@p] )
+    )
+RETURN
+    MAXX ( byDistrict, [@p] ) - MINX ( byDistrict, [@p] )
+
+
+// ===================== WEATHER  (home table: fact_weather) ===========
+
+// --- Format: Whole number
+Rainfall (mm) =
+SUM ( fact_weather[rainfall_mm] )
+
+// --- Format: Decimal number, 1 decimal place
+Avg Temperature (C) =
+AVERAGE ( fact_weather[temperature_c] )
+
+// --- Format: Whole number
+Avg Humidity (%) =
+AVERAGE ( fact_weather[relative_humidity_pct] )
+
+
+// ===================== FARMERS AND FARMS  (home table: dim_farmer) ===
+
+// --- Format: Whole number
+Farmers =
+COUNTROWS ( dim_farmer )
+
+// --- Format: Percentage, 1 decimal place
+Female Farmers % =
+DIVIDE ( CALCULATE ( [Farmers], dim_farmer[sex] = "Female" ), [Farmers] )
+
+// --- Format: Whole number      (home table: dim_farm)
+Farms =
+COUNTROWS ( dim_farm )
+
+// --- Format: Decimal number, 2 decimal places      (home table: dim_farm)
+Avg Farm Size (ha) =
+AVERAGE ( dim_farm[farm_area_ha] )
+
+
+// ===================== DATA QUALITY AND OPERATIONS ===================
+
+// --- Format: Decimal number, 2 decimal places      (home table: fact_market_price)
+Avg Sync Delay (days) =
+AVERAGE ( fact_market_price[sync_delay_days] )
+
+// --- Format: Decimal number, 1 decimal place       (home table: fact_market_price)
+Max Sync Delay (days) =
+MAX ( fact_market_price[sync_delay_days] )
+
+// --- Format: Percentage, 1 decimal place           (home table: fact_market_price)
+Mobile Sync Share % =
+DIVIDE (
+    CALCULATE ( [Price Reports], fact_market_price[ingestion_path] = "mobile_sync" ),
+    [Price Reports]
+)
+
+// --- Format: Whole number      (home table: etl_dq_summary)
+// The mobile export is a reconciliation check, not a loaded table, so it is excluded
+Rows Received =
+CALCULATE (
+    SUM ( etl_dq_summary[rows_received] ),
+    etl_dq_summary[table_name] <> "farmers_mobile"
+)
+
+// --- Format: Whole number      (home table: etl_dq_summary)
+Rows Rejected =
+SUM ( etl_dq_summary[rows_rejected] )
+
+// --- Format: Percentage, 2 decimal places          (home table: etl_dq_summary)
+Acceptance Rate % =
+DIVIDE ( SUM ( etl_dq_summary[rows_accepted] ), [Rows Received] )
+
+// --- Format: Whole number      (home table: etl_dq_summary)
+Values Fixed or Nullified =
+SUM ( etl_dq_summary[values_fixed] ) + SUM ( etl_dq_summary[values_nullified] )
+
+// --- Format: Date/time         (home table: etl_load_audit)
+Last Data Load =
+MAX ( etl_load_audit[loaded_at] )
